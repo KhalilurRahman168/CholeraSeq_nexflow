@@ -1,0 +1,119 @@
+for making samplesheet serially,
+
+Use the formula,
+="/home/khalil/Documents/my data/Malawai_outbreak_chabuka_2025/SRR" & TEXT(24446249 + ROW(A1)-1, "00000000") & "_1.fastq.gz"
+Part	What It Does
+"/home/khalil/Documents/my data/Malawai_outbreak_chabuka_2025/SRR"	This is the static base path — it doesn't change.
+24446249	Starting SRR number.
+ROW(A1)-1	Gets the row number (1), subtracts 1 → returns 0 for first row. So, the formula returns 24446249 in row 1, 24446250 in row 2, and so on.
+24446249 + ROW(A1)-1	Increments the number by row. Example: Row 2 → 24446249 + 1 = 24446250
+TEXT(..., "00000000")	Ensures the number is 8 digits long, with leading zeros if needed. For example, 1 → 00000001
+&	Combines (concatenates) the pieces into one string.
+"_1.fastq.gz"	Appends the final part of the filename.
+
+
+Rename files
+sudo apt install rename
+rename 's/_1\.fastq\.gz$/_R1.fastq.gz/' *.fastq.gz
+rename 's/_2\.fastq\.gz$/_R2.fastq.gz/' *.fastq.gz
+
+rename: The command to batch rename files using Perl expressions.
+
+'s/_1\.fastq\.gz$/_R1.fastq.gz/': This is the Perl substitution pattern.
+
+    s/.../.../ → substitute the pattern on the left with what's on the right.
+
+    _1\.fastq\.gz$:
+
+        _1 — matches the literal characters "_1"
+
+        \.fastq — matches ".fastq" (the \. escapes the dot, which is a special character in regex)
+
+        \.gz — matches ".gz"
+
+        $ — asserts the end of the string, so it matches only if this is the file extension
+
+    _R1.fastq.gz — the replacement string.
+
+*.fastq.gz: Applies the command to all .fastq.gz files in the current folder.
+
+Make the csv from file folder
+echo "sample,fastq_1,fastq_2" > input.csv
+for r1 in *_R1.fastq.gz; do
+  sample=$(basename "$r1" _R1.fastq.gz)
+  r2="${sample}_R2.fastq.gz"
+  echo "$sample,$PWD/$r1,$PWD/$r2"
+done >> input.csv
+
+for r1 in *_R1.fastq.gz; do
+
+    This starts a loop over each file that matches *_R1.fastq.gz.
+
+    Example files it will loop through:
+
+        SRR24446249_R1.fastq.gz
+
+        SRR24446250_R1.fastq.gz
+
+        ...
+
+Each matching filename is saved in the variable r1.
+✅ 2. sample=$(basename "$r1" _R1.fastq.gz)
+
+    This removes _R1.fastq.gz from the filename to get the sample ID.
+
+Example:
+
+r1 = SRR24446249_R1.fastq.gz
+sample = SRR24446249
+
+    basename just strips the suffix _R1.fastq.gz.
+
+✅ 3. r2="${sample}_R2.fastq.gz"
+
+    This constructs the filename for the R2 pair (reverse read) based on the sample name.
+
+Example:
+
+sample = SRR24446249
+r2 = SRR24446249_R2.fastq.gz
+
+✅ 4. echo "$sample,$PWD/$r1,$PWD/$r2"
+
+    This prints a line like:
+
+SRR24446249,/home/khalil/.../SRR24446249_R1.fastq.gz,/home/khalil/.../SRR24446249_R2.fastq.gz
+
+    $PWD gives the full path to the current folder.
+
+✅ 5. done
+
+    Ends the loop.
+    
+
+Enter into choleraseq file then run the following
+cd /home/khalil/Documents/CholeraSeq/
+
+nextflow run main.nf \
+  -profile docker \
+  --input "/home/khalil/Documents/my_data/Malawai_outbreak_chabuka_2025/input23.csv" \
+  --ref_fasta "/home/khalil/Documents/CholeraSeq/resources/reference/GCF_003063785.full.fasta" \
+  --ref_genbank "/home/khalil/Documents/CholeraSeq/resources/reference/GCF_003063785.full.gbk" \
+  --outdir "/home/khalil/Documents/my_data/Malawai_outbreak_chabuka_2025/output3"
+
+
+Remove all containers (optional)
+
+docker rm -f $(docker ps -aq)
+    -f = force remove
+    -a = all containers (running + stopped)
+
+nextflow run main.nf \
+  -profile docker \
+  --input "/home/khalil/Desktop/Carla/Test_data/test.csv" \
+  --ref_fasta "/home/khalil/Documents/CholeraSeq/resources/reference/GCF_003063785.full.fasta" \
+  --ref_genbank "/home/khalil/Documents/CholeraSeq/resources/reference/GCF_003063785.full.gbk" \
+  --outdir "/home/khalil/Desktop/Carla/Test_data/output"
+  
+nextflow run CERI-KRISP/CholeraSeq -profile docker --input /home/khalil/Documents/my_data/MEM_Carla/Renamed_for_Carla/input_new.csv --outdir results --ref_fasta "/home/khalil/Documents/CholeraSeq/resources/reference/GCF_003063785.full.fasta" --ref_genbank "/home/khalil/Documents/CholeraSeq/resources/reference/GCF_003063785.full.gbk" 
+
